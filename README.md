@@ -1,4 +1,4 @@
-# threathunt
+# ThreatHunter
 
 A combined system health / driver / intrusion-sign checker with a terminal
 dashboard (and an optional whiptail/dialog GUI). Read-only by default; nothing
