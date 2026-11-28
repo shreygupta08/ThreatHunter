@@ -6,6 +6,10 @@ that changes the system runs without an explicit menu choice and confirmation.
 
 ## Features
 
+> **Note:** A whiptail/dialog-based GUI front end is under development and is
+> present in the code but not yet wired into the default entry point. The default
+> run uses the terminal dashboard.
+
 - **Health**: disk, memory, CPU load, network reachability, key services, uptime
 - **Drivers**: PCI devices without a driver, kernel module load failures, missing firmware
 - **Intrusion signs**: failed logins, listening ports, outbound connections, logged-in
