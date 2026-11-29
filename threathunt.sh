@@ -60,6 +60,7 @@ FINDINGS=()
 FINDING_FIXES=()
 FINDING_SUDO=()     # "1" if the suggested fix needs sudo, else ""
 FINDING_LEVELS=()   # info / warn / crit (drives color)
+FINDING_RUNCMDS=()  # optional single shell command for "run it now" (empty = show only)
 OK_COUNT=0
 BUFFER=""           # plain-text results of the module just run (used by both modes)
 LAST_SCAN=""        # summary line shown on the live dashboard
@@ -96,14 +97,25 @@ big() {
 
 is_root() { [[ "$(id -u)" -eq 0 ]]; }
 
-# add_finding "description" "fix command/instructions" needs_sudo(0/1) level(info/warn/crit)
+# remove_finding idx — drop a finding after it has been addressed
+remove_finding() {
+    local idx="$1"
+    unset 'FINDINGS[idx]' 'FINDING_FIXES[idx]' 'FINDING_SUDO[idx]' 'FINDING_LEVELS[idx]' 'FINDING_RUNCMDS[idx]'
+    # re-index arrays
+    FINDINGS=("${FINDINGS[@]}")
+    FINDING_FIXES=("${FINDING_FIXES[@]}")
+    FINDING_SUDO=("${FINDING_SUDO[@]}")
+    FINDING_LEVELS=("${FINDING_LEVELS[@]}")
+    FINDING_RUNCMDS=("${FINDING_RUNCMDS[@]}")
+}
+
+# add_finding "description" "fix text" needs_sudo(0/1) level(info/warn/crit) [run_cmd]
 add_finding() {
     local desc="$1"
-    # de-duplicate by description
     for existing in "${FINDINGS[@]}"; do [[ "$existing" == "$desc" ]] && return; done
-    FINDINGS+=("$desc"); FINDING_FIXES+=("$2"); FINDING_SUDO+=("${3:-0}"); FINDING_LEVELS+=("${4:-warn}")
+    FINDINGS+=("$desc"); FINDING_FIXES+=("$2"); FINDING_SUDO+=("${3:-0}"); FINDING_LEVELS+=("${4:-warn}"); FINDING_RUNCMDS+=("${5:-}")
 }
-reset_findings() { FINDINGS=(); FINDING_FIXES=(); FINDING_SUDO=(); FINDING_LEVELS=(); }
+reset_findings() { FINDINGS=(); FINDING_FIXES=(); FINDING_SUDO=(); FINDING_LEVELS=(); FINDING_RUNCMDS=(); }
 
 is_known_port() {
     local p="$1"
@@ -124,7 +136,7 @@ health_disk() {
         [[ "$usage" =~ ^[0-9]+$ ]] || continue
         if (( usage >= 80 )); then
             say_flag "Disk ($mount) ${usage}% used"
-            add_finding "Disk '$mount' is ${usage}% full" "Free space: sudo du -sh $mount/* | sort -rh | head -10   (find what's large), then remove/move files" 0
+            add_finding "Disk '$mount' is ${usage}% full" "Free space: sudo du -sh $mount/* | sort -rh | head -10   (find what's large), then remove/move files" 0 warn "du -sh $mount/* | sort -rh | head -10"
         else
             say_ok "Disk ($mount) ${usage}% used"
         fi
@@ -141,7 +153,7 @@ health_memory() {
             pct=$(( used * 100 / total ))
             if (( pct >= 85 )); then
                 say_flag "Memory ${pct}% used (${used}MB/${total}MB)"
-                add_finding "Memory usage is high (${pct}%)" "Find top consumers: ps aux --sort=-%mem | head -10" 0
+                add_finding "Memory usage is high (${pct}%)" "Find top consumers: ps aux --sort=-%mem | head -10" 0 warn "ps aux --sort=-%mem | head -10"
             else
                 say_ok "Memory ${pct}% used (${used}MB/${total}MB)"
             fi
@@ -174,7 +186,7 @@ health_network() {
         say_ok "Reached $host via curl"
     else
         say_flag "Could not reach $host"
-        add_finding "No outbound network reachability to $host" "Check interface: ip a ; check route: ip r ; check DNS: resolvectl status or cat /etc/resolv.conf" 0
+        add_finding "No outbound network reachability to $host" "Check interface: ip a ; check route: ip r ; check DNS: resolvectl status or cat /etc/resolv.conf" 0 warn ""
     fi
 }
 
@@ -187,7 +199,7 @@ health_services() {
                     say_ok "Service $svc active"
                 else
                     say_flag "Service $svc installed but inactive"
-                    add_finding "Service '$svc' is not active" "Start it: sudo systemctl start $svc   (enable at boot: sudo systemctl enable $svc)" 1
+                    add_finding "Service '$svc' is not active" "Start it: sudo systemctl start $svc   (enable at boot: sudo systemctl enable $svc)" 1 warn "service $svc start 2>/dev/null || systemctl start $svc"
                 fi
             fi
         done
@@ -228,7 +240,7 @@ drivers_pci() {
         slot=$(awk '{print $1}' <<<"$line")
         desc=$(cut -d' ' -f2- <<<"$line")
         say_flag "No driver bound: $desc (slot $slot)"
-        add_finding "PCI device '$desc' (slot $slot) has no driver bound" "Inspect: lspci -nnk -s $slot ; then modprobe <suggested-module>" 1
+        add_finding "PCI device '$desc' (slot $slot) has no driver bound" "Inspect: lspci -nnk -s $slot ; then modprobe <suggested-module>" 1 warn ""
     done < <(lspci -k 2>/dev/null | awk '
         /^[0-9a-f]+:/ { slot=$1; desc=$0; has_driver=0 }
         /Kernel driver in use/ { has_driver=1 }
@@ -252,7 +264,7 @@ drivers_modules() {
         say_flag "$line"
         local modname
         modname=$(grep -oE '[a-zA-Z0-9_]+\.ko|[a-zA-Z0-9_-]+: ' <<<"$line" | head -1 | tr -d ': ')
-        add_finding "Kernel log error: $line" "sudo modprobe -r ${modname:-<module>} && sudo modprobe ${modname:-<module>}" 1
+        add_finding "Kernel log error: $line" "sudo modprobe -r ${modname:-<module>} && sudo modprobe ${modname:-<module>}" 1 warn "modprobe -r ${modname:-<module>} && modprobe ${modname:-<module>}"
     done < <(echo "$dmesg_out" | grep -iE 'failed to load|firmware.*fail|cannot find|module verification failed|Unknown symbol|disagrees about version' | tail -10)
     [[ "$found" -eq 0 ]] && say_ok "No module load failures found"
 }
@@ -265,7 +277,7 @@ drivers_firmware() {
         [[ -z "$fw" ]] && continue
         found=1
         say_flag "Missing firmware: $fw"
-        add_finding "Firmware file '$fw' is missing" "Install your distro's firmware package, e.g.: sudo apt install linux-firmware" 1
+        add_finding "Firmware file '$fw' is missing" "Install your distro's firmware package, e.g.: sudo apt install linux-firmware" 1 warn ""
     done < <(dmesg 2>/dev/null | grep -oE "firmware: failed to load [^ ]+" | awk '{print $5}' | sort -u)
     [[ "$found" -eq 0 ]] && say_ok "No missing firmware found"
 }
@@ -305,7 +317,7 @@ intrusion_failed_logins() {
         if (( count >= 5 )); then
             flagged=1
             say_flag "IP $ip failed login $count times"
-            add_finding "Repeated failed logins from $ip ($count attempts)" "Block it: sudo iptables -A INPUT -s $ip -j DROP   (or install fail2ban for automatic handling)" 1
+            add_finding "Repeated failed logins from $ip ($count attempts)" "Block it: sudo iptables -A INPUT -s $ip -j DROP   (or install fail2ban for automatic handling)" 1 warn "iptables -A INPUT -s $ip -j DROP"
         fi
     done < <(grep -oE 'from [0-9.]+' <<<"$raw" | awk '{print $2}' | sort | uniq -c | awk '{print $2, $1}')
     [[ "$flagged" -eq 0 ]] && say_ok "No single IP exceeded 5 failed attempts"
@@ -350,10 +362,14 @@ intrusion_ports() {
             unknown=1
             if [[ -z "$proc" || "$proc" == "unknown" ]]; then
                 say_err "Port $port open (unknown process) — SUSPICIOUS"
-                add_finding "Suspicious listening port $port (no owning process found)" "Check what's using it: sudo lsof -i :$port ; if unwanted: sudo ufw deny $port" 1 crit
+                add_finding "Suspicious listening port $port (no owning process found)" "Check what's using it: sudo lsof -i :$port ; if unwanted: sudo ufw deny $port" 1 crit ""
             else
                 say_flag "Port $port open (${proc}) — uncommon, verify"
-                add_finding "Uncommon listening port $port (${proc})" "Check what's using it: sudo lsof -i :$port ; if unwanted: sudo ufw deny $port" 1 warn
+                if [[ "$proc" == "nc" ]]; then
+                    add_finding "Uncommon listening port $port (${proc})" "Check what's using it: sudo lsof -i :$port ; if unwanted: sudo ufw deny $port" 1 warn "pkill -f 'nc -l'"
+                else
+                    add_finding "Uncommon listening port $port (${proc})" "Check what's using it: sudo lsof -i :$port ; if unwanted: sudo ufw deny $port" 1 warn ""
+                fi
             fi
         fi
     done <<<"$lines"
@@ -395,7 +411,7 @@ intrusion_processes() {
             found=1
             local cmd; cmd=$(ps -p "$pid" -o cmd= 2>/dev/null)
             say_flag "PID $pid executing from $exe_path — CMD: $cmd"
-            add_finding "Process PID $pid executing from $exe_path" "Inspect: ps -p $pid -o pid,ppid,user,cmd ; parent: ps -o ppid= -p $pid ; if unrecognized: sudo kill -9 $pid" 1
+            add_finding "Process PID $pid executing from $exe_path" "Inspect: ps -p $pid -o pid,ppid,user,cmd ; parent: ps -o ppid= -p $pid ; if unrecognized: sudo kill -9 $pid" 1 warn "kill -9 $pid"
         fi
     done < <(ps -eo pid= 2>/dev/null)
     [[ "$found" -eq 0 ]] && say_ok "No process executables found in /tmp or /dev/shm"
@@ -407,7 +423,7 @@ intrusion_accounts() {
     root_clones=$(awk -F: '$3==0 && $1!="root" {print $1}' /etc/passwd 2>/dev/null)
     if [[ -n "$root_clones" ]]; then
         say_err "Extra UID-0 account(s): $root_clones"
-        add_finding "Non-root account(s) with UID 0: $root_clones" "Inspect: grep ':0:' /etc/passwd ; remove/fix: sudo usermod -u <newuid> <user>" 1 crit
+        add_finding "Non-root account(s) with UID 0: $root_clones" "Inspect: grep ':0:' /etc/passwd ; remove/fix: sudo usermod -u <newuid> <user> (or delete: sudo userdel -r <user>)" 1 crit "for u in \$(awk -F: '\$3==0 && \$1!=\"root\"{print \$1}' /etc/passwd); do pkill -u \"\$u\" 2>/dev/null; sleep 0.3; userdel -r \"\$u\"; done"
     else
         say_ok "Only 'root' has UID 0"
     fi
@@ -416,7 +432,7 @@ intrusion_accounts() {
         empty=$(awk -F: '$2=="" {print $1}' /etc/shadow 2>/dev/null)
         if [[ -n "$empty" ]]; then
             say_err "Account(s) with empty password: $empty"
-            add_finding "Account(s) with empty password: $empty" "Lock them: sudo passwd -l <user>" 1 crit
+            add_finding "Account(s) with empty password: $empty" "Lock them: sudo passwd -l <user>" 1 crit "for u in $empty; do passwd -l \"\$u\"; done"
         else
             say_ok "No accounts with empty passwords"
         fi
@@ -537,12 +553,12 @@ gui_finding_action() {
     local idx="$1"
     local desc="${FINDINGS[$idx]}"
     local fix="${FINDING_FIXES[$idx]}"
-    local needs_sudo="${FINDING_SUDO[$idx]}"
+    local runcmd="${FINDING_RUNCMDS[$idx]:-}"
 
     local opts=()
     opts+=("1" "Show the fix command (safe — copy/paste yourself)")
-    if [[ "$needs_sudo" == "1" ]]; then
-        opts+=("2" "Run it now with sudo (you'll be asked for your password)")
+    if [[ -n "$runcmd" ]]; then
+        opts+=("2" "Run it now ($runcmd)")
     fi
     opts+=("0" "Back")
 
@@ -555,14 +571,15 @@ gui_finding_action() {
             "$DIALOG" --title "Suggested fix" --msgbox "$fix" "$GUI_H" "$GUI_W"
             ;;
         2)
-            if "$DIALOG" --title "Confirm" --yesno "About to run (sudo may prompt for your password on the terminal):\n\n$fix\n\nProceed?" "$GUI_H" "$GUI_W"; then
-                # Drop out of the whiptail screen to a plain terminal so sudo's
-                # password prompt behaves normally, then return to the GUI.
+            if [[ -z "$runcmd" ]]; then return; fi
+            if "$DIALOG" --title "Confirm" --yesno "About to run:\n\n$runcmd\n\nProceed?" "$GUI_H" "$GUI_W"; then
                 clear
-                echo "Running: $fix"
+                echo "Running: $runcmd"
                 echo
-                if command -v sudo &>/dev/null; then
-                    eval "$fix"
+                if is_root; then
+                    eval "$runcmd" && remove_finding "$idx" && echo -e "${GREEN}Fixed and removed from list.${NC}"
+                elif command -v sudo &>/dev/null; then
+                    eval "sudo $runcmd" && remove_finding "$idx" && echo -e "${GREEN}Fixed and removed from list.${NC}"
                 else
                     echo "sudo not found — run this manually as root."
                 fi
@@ -729,26 +746,37 @@ plain_show_findings_and_act() {
     echo -e "${BLUE}Finding:${NC} ${FINDINGS[$idx]}"
     echo "Options:"
     echo "  1) Show the fix command (copy/paste yourself — always safe)"
-    if [[ "${FINDING_SUDO[$idx]}" == "1" ]]; then
-        echo "  2) Run it now with sudo (you'll be asked for your password if needed)"
+    local runcmd="${FINDING_RUNCMDS[$idx]:-}"
+    if [[ -n "$runcmd" ]]; then
+        echo "  2) Run it now (executes: $runcmd)"
     fi
+    echo "  3) Dismiss (remove from list without running)"
     echo "  0) Back"
     read -rp "Choose: " opt
     case "$opt" in
         1) echo; echo -e "${CYAN}${FINDING_FIXES[$idx]}${NC}" ;;
         2)
-            if [[ "${FINDING_SUDO[$idx]}" != "1" ]]; then
+            if [[ -z "$runcmd" ]]; then
                 echo "Invalid option."; return
             fi
-            local fix="${FINDING_FIXES[$idx]}"
-            echo; echo "About to run (sudo may prompt for your password):"
-            echo -e "${CYAN}${fix}${NC}"
+            echo; echo "About to run:"
+            echo -e "${CYAN}${runcmd}${NC}"
             read -rp "Confirm? [y/N]: " confirm
             if [[ "$confirm" =~ ^[Yy]$ ]]; then
-                if command -v sudo &>/dev/null; then eval "$fix"; else say_err "'sudo' not found"; fi
+                if is_root; then
+                    eval "$runcmd" && remove_finding "$idx" && echo -e "${GREEN}✔ Fixed and removed from list.${NC}"
+                elif command -v sudo &>/dev/null; then
+                    eval "sudo $runcmd" && remove_finding "$idx" && echo -e "${GREEN}✔ Fixed and removed from list.${NC}"
+                else
+                    say_err "'sudo' not found and not root"
+                fi
             else
                 echo "Skipped."
             fi
+            ;;
+        3)
+            remove_finding "$idx"
+            echo -e "${GREEN}✔ Dismissed and removed from list.${NC}"
             ;;
         *) ;;
     esac

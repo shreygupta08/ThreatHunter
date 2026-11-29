@@ -53,6 +53,21 @@ sudo chmod +x /usr/local/bin/threathunt
 uncommon port, empty-password account) and `--cleanup` removes them.
 **Use only in a VM/container.**
 
+## Demo / Sandbox
+
+A one-command showcase script is included:
+
+```bash
+sudo ./threathunt_demo.sh              # full automated demo
+sudo ./threathunt_demo.sh --interactive # boot container for manual demo
+sudo ./threathunt_demo.sh --sync        # sync latest threathunt.sh into container
+```
+
+`threathunt_sandbox_setup.sh` creates an isolated Debian container (systemd-nspawn).
+`threathunt_test_env.sh` / `threathunt_test_env_full.sh` simulate threats for testing
+(UID-0 clone, /tmp process, uncommon port, failed logins, etc.) and `--cleanup`
+removes them. **Use only in a VM or container.**
+
 ## License
 
 MIT
