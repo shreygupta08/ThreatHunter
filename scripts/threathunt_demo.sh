@@ -8,15 +8,15 @@ set -euo pipefail
 
 NAME="threathunt-sandbox"
 ROOT="/var/lib/machines/$NAME"
-SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 sync_script() {
     if [[ ! -d "$ROOT" ]]; then
         echo "No container. Create it first: sudo $SRC_DIR/threathunt_sandbox_setup.sh"
         exit 1
     fi
-    cp "$SRC_DIR/threathunt.sh" "$ROOT/usr/local/bin/threathunt"
-    cp "$SRC_DIR/threathunt_test_env_full.sh" "$ROOT/usr/local/bin/threathunt_test_env_full.sh" 2>/dev/null || true
+    cp "$SRC_DIR/src/threathunt.sh" "$ROOT/usr/local/bin/threathunt"
+    cp "$SRC_DIR/scripts/threathunt_test_env_full.sh" "$ROOT/usr/local/bin/threathunt_test_env_full.sh" 2>/dev/null || true
     chmod +x "$ROOT/usr/local/bin/threathunt" "$ROOT/usr/local/bin/threathunt_test_env_full.sh" 2>/dev/null || true
     echo "Synced latest threathunt.sh into container."
 }

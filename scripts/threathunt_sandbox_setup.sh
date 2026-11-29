@@ -8,7 +8,7 @@ set -euo pipefail
 
 NAME="threathunt-sandbox"
 ROOT="/var/lib/machines/$NAME"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 need() { command -v "$1" &>/dev/null || { echo "Missing: $1. Install: sudo pacman -S $2"; exit 1; }; }
 
@@ -27,8 +27,8 @@ create() {
         echo "deps installed"
     '
     # copy scripts into container
-    cp "$SCRIPT_DIR/threathunt.sh" "$ROOT/usr/local/bin/threathunt"
-    cp "$SCRIPT_DIR/threathunt_test_env.sh" "$ROOT/usr/local/bin/threathunt_test_env.sh"
+    cp "$SCRIPT_DIR/../src/threathunt.sh" "$ROOT/usr/local/bin/threathunt"
+    cp "$SCRIPT_DIR/../scripts/threathunt_test_env.sh" "$ROOT/usr/local/bin/threathunt_test_env.sh"
     chmod +x "$ROOT/usr/local/bin/threathunt" "$ROOT/usr/local/bin/threathunt_test_env.sh"
     echo "==> Container ready."
     echo "    Boot it with: sudo $0 --run"

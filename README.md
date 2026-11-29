@@ -53,7 +53,7 @@ from anywhere:
 
 ### Install (system-wide)
 ```bash
-sudo cp threathunt.sh /usr/local/bin/threathunt
+sudo cp src/threathunt.sh /usr/local/bin/threathunt
 sudo chmod +x /usr/local/bin/threathunt
 threathunt --all          # verify it works
 ```
@@ -61,7 +61,7 @@ threathunt --all          # verify it works
 ### Install (user-local, no sudo)
 ```bash
 mkdir -p ~/.local/bin
-cp threathunt.sh ~/.local/bin/threathunt
+cp src/threathunt.sh ~/.local/bin/threathunt
 chmod +x ~/.local/bin/threathunt
 # ensure ~/.local/bin is on PATH (add to ~/.bashrc if missing):
 export PATH="$HOME/.local/bin:$PATH"
@@ -70,8 +70,8 @@ threathunt --all
 
 ### Run without installing
 ```bash
-chmod +x threathunt.sh
-./threathunt.sh            # terminal dashboard
+chmod +x src/threathunt.sh
+./src/threathunt.sh            # terminal dashboard
 ./threathunt.sh --all      # non-interactive full scan
 ```
 
@@ -84,12 +84,12 @@ uncommon port, empty-password account) and `--cleanup` removes them.
 ## Repository layout
 
 ```
-threathunt.sh                  # main script (terminal dashboard + checks)
-threathunt_test_env.sh         # basic threat simulator (UID-0, /tmp, port, empty pw)
-threathunt_test_env_full.sh    # extended threat sim (failed logins, cron, SSH backdoor, ...)
-threathunt_demo.sh             # one-command showcase runner
-threathunt_sandbox_setup.sh    # creates an isolated Debian container (systemd-nspawn)
-threathunt-sandbox.nspawn      # container config for /etc/systemd/nspawn/
+src/threathunt.sh                  # main script (terminal dashboard + checks)
+scripts/threathunt_test_env.sh     # basic threat simulator (UID-0, /tmp, port, empty pw)
+scripts/threathunt_test_env_full.sh # extended threat sim (failed logins, cron, SSH backdoor, ...)
+scripts/threathunt_demo.sh         # one-command showcase runner
+scripts/threathunt_sandbox_setup.sh # creates an isolated Debian container (systemd-nspawn)
+config/threathunt-sandbox.nspawn   # container config for /etc/systemd/nspawn/
 README.md
 ```
 
@@ -98,9 +98,9 @@ README.md
 A one-command showcase script is included:
 
 ```bash
-sudo ./threathunt_demo.sh              # full automated demo
-sudo ./threathunt_demo.sh --interactive # boot container for manual demo
-sudo ./threathunt_demo.sh --sync        # sync latest threathunt.sh into container
+sudo ./scripts/threathunt_demo.sh              # full automated demo
+sudo ./scripts/threathunt_demo.sh --interactive # boot container for manual demo
+sudo ./scripts/threathunt_demo.sh --sync        # sync latest threathunt.sh into container
 ```
 
 `threathunt_sandbox_setup.sh` creates an isolated Debian container (systemd-nspawn).
