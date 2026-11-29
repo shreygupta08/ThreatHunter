@@ -40,11 +40,39 @@ In menus: type a number + Enter. Textbox screens: Tab then Enter (or Esc) to clo
 - Optional (GUI): `whiptail` or `dialog` (`sudo pacman -S libnewt` / `dialog`)
 - Optional: `pciutils`, `inetutils`, `curl`, `lsof`
 
-## Install
+## Where to store the script (run natively)
 
+Store the script in a directory on your `PATH` so you can invoke it as `threathunt`
+from anywhere:
+
+| Location | Scope | Notes |
+|---|---|---|
+| `/usr/local/bin/threathunt` | System-wide (all users) | Recommended. Requires sudo. |
+| `~/.local/bin/threathunt` | Current user only | No sudo needed; add `~/.local/bin` to `PATH` if missing. |
+| `/opt/threathunt/threathunt.sh` | Custom location | Run via full path or symlink into a PATH dir. |
+
+### Install (system-wide)
 ```bash
 sudo cp threathunt.sh /usr/local/bin/threathunt
 sudo chmod +x /usr/local/bin/threathunt
+threathunt --all          # verify it works
+```
+
+### Install (user-local, no sudo)
+```bash
+mkdir -p ~/.local/bin
+cp threathunt.sh ~/.local/bin/threathunt
+chmod +x ~/.local/bin/threathunt
+# ensure ~/.local/bin is on PATH (add to ~/.bashrc if missing):
+export PATH="$HOME/.local/bin:$PATH"
+threathunt --all
+```
+
+### Run without installing
+```bash
+chmod +x threathunt.sh
+./threathunt.sh            # terminal dashboard
+./threathunt.sh --all      # non-interactive full scan
 ```
 
 ## Threat simulation (testing only)
@@ -52,6 +80,18 @@ sudo chmod +x /usr/local/bin/threathunt
 `threathunt_test_env.sh` creates simulated threats (UID-0 clone, /tmp process,
 uncommon port, empty-password account) and `--cleanup` removes them.
 **Use only in a VM/container.**
+
+## Repository layout
+
+```
+threathunt.sh                  # main script (terminal dashboard + checks)
+threathunt_test_env.sh         # basic threat simulator (UID-0, /tmp, port, empty pw)
+threathunt_test_env_full.sh    # extended threat sim (failed logins, cron, SSH backdoor, ...)
+threathunt_demo.sh             # one-command showcase runner
+threathunt_sandbox_setup.sh    # creates an isolated Debian container (systemd-nspawn)
+threathunt-sandbox.nspawn      # container config for /etc/systemd/nspawn/
+README.md
+```
 
 ## Demo / Sandbox
 
