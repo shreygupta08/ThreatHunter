@@ -6,7 +6,7 @@ README, color scheme) require a PR reviewed by at least one other member.
 
 ---
 
-## Member 1 — Drivers & Ports + Documentation Lead (YOU)
+## Shreyansh — Drivers & Ports + Documentation Lead (Shreyansh)
 
 ### Scope: "Is the hardware and network surface healthy and expected?"
 
@@ -41,7 +41,7 @@ README, color scheme) require a PR reviewed by at least one other member.
 
 ---
 
-## Member 2 — Health & Terminal UI
+## Adarsh — Health & Terminal UI
 ### Scope: "Is the machine itself healthy, and is the UI usable?"
 
 ### Code ownership
@@ -72,7 +72,7 @@ README, color scheme) require a PR reviewed by at least one other member.
 
 ---
 
-## Member 3 — Intrusion Core, Testing & Packaging
+## Dhanvee — Intrusion Core, Testing & Packaging
 ### Scope: "Are there signs of compromise or misuse?"
 
 ### Code ownership
