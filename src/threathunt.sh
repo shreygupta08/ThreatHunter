@@ -407,7 +407,7 @@ intrusion_processes() {
         [[ -r "/proc/$pid/exe" ]] || continue
         local exe_path
         exe_path=$(readlink -f "/proc/$pid/exe" 2>/dev/null)
-        if [[ "$exe_path" == /tmp/* || "$exe_path" == /dev/shm/* ]]; then
+        if [[ "$exe_path" == /tmp/* || "$exe_path" == /dev/shm/* || "$exe_path" == /var/tmp/* || "$exe_path" == /dev/* || "$exe_path" == /home/*/.?*/* ]]; then
             found=1
             local cmd; cmd=$(ps -p "$pid" -o cmd= 2>/dev/null)
             say_flag "PID $pid executing from $exe_path — CMD: $cmd"
@@ -423,7 +423,7 @@ intrusion_accounts() {
     root_clones=$(awk -F: '$3==0 && $1!="root" {print $1}' /etc/passwd 2>/dev/null)
     if [[ -n "$root_clones" ]]; then
         say_err "Extra UID-0 account(s): $root_clones"
-        add_finding "Non-root account(s) with UID 0: $root_clones" "Inspect: grep ':0:' /etc/passwd ; remove/fix: sudo usermod -u <newuid> <user> (or delete: sudo userdel -r <user>)" 1 crit "for u in \$(awk -F: '\$3==0 && \$1!=\"root\"{print \$1}' /etc/passwd); do pkill -u \"\$u\" 2>/dev/null; sleep 0.3; userdel -r \"\$u\"; done"
+        add_finding "Non-root account(s) with UID 0: $root_clones" "Inspect: grep ':0:' /etc/passwd ; remove/fix: sudo usermod -u <newuid> <user> (or delete: sudo userdel -rf <user>)" 1 crit "for u in \$(awk -F: '\$3==0 && \$1!=\"root\"{print \$1}' /etc/passwd); do userdel -rf \"\$u\"; done"
     else
         say_ok "Only 'root' has UID 0"
     fi
@@ -460,9 +460,37 @@ intrusion_last_logins() {
     fi
 }
 
+intrusion_path_check() {
+    section "PATH & Suspicious Directories"
+    local suspicious=0
+    # Check for '.' or empty entries in PATH
+    IFS=':' read -ra path_dirs <<< "${PATH:-}"
+    for d in "${path_dirs[@]}"; do
+        if [[ -z "$d" || "$d" == "." ]]; then
+            suspicious=1
+            say_err "PATH contains empty or '.' entry — hijack risk"
+            add_finding "PATH contains empty or '.' entry" "Fix PATH in ~/.bashrc / /etc/profile; remove '.' and empty entries" 0 warn
+        elif [[ -d "$d" && -w "$d" && "$d" != /usr/* && "$d" != /bin && "$d" != /sbin ]]; then
+            # writable non-system dir in PATH
+            if [[ "$d" == /home/* || "$d" == /tmp/* || "$d" == /opt/* ]]; then
+                suspicious=1
+                say_flag "PATH includes writable dir: $d"
+                add_finding "Writable directory in PATH: $d" "Review: echo \$PATH ; remove untrusted entries" 0 warn
+            fi
+        fi
+    done
+    # Hidden directories under home
+    local hidden
+    hidden=$(find /home -maxdepth 3 -type d -name '.*' 2>/dev/null | head -5)
+    if [[ -n "$hidden" ]]; then
+        say_info "Hidden dirs under /home: $(echo $hidden | tr '\n' ' ')"
+    fi
+    [[ "$suspicious" -eq 0 ]] && say_ok "PATH looks clean"
+}
+
 run_intrusion() {
     big "INTRUSION / BREACH-SIGN CHECK"
-    intrusion_failed_logins; intrusion_ports; intrusion_outbound; intrusion_users; intrusion_processes; intrusion_accounts; intrusion_last_logins
+    intrusion_failed_logins; intrusion_ports; intrusion_outbound; intrusion_users; intrusion_processes; intrusion_accounts; intrusion_last_logins; intrusion_path_check
 }
 
 # ============================================================
