@@ -1,25 +1,43 @@
 # ThreatHunter
 
-A combined system health / driver / intrusion-sign checker with a terminal
-dashboard (and an optional whiptail/dialog GUI). Read-only by default; nothing
-that changes the system runs without an explicit menu choice and confirmation.
+**A single terminal command that unifies system health, driver, and intrusion-sign
+checks — with guided, confirmation-gated fixes.**
+
+> One machine, half a dozen unrelated tools. ThreatHunter closes the loop:
+> detect → triage → fix, on one host, with no agents to deploy.
+
+---
+
+## Propositions
+
+1. **Unified view** — health, drivers, and intrusion signs in one command, one
+   dashboard, one findings list.
+2. **Read-only by default** — nothing changes the system unless you pick it from a
+   menu and confirm. sudo-gated fixes always prompt for confirmation.
+3. **Zero hard dependencies** — plain-text mode needs no TUI library; whiptail/
+   dialog is an optional upgrade. Works on any Linux.
+4. **Noise reduction** — de-duplicated findings, a benign-process allowlist for
+   known background apps, and severity tagging (info/warn/crit) with an ALERT
+   banner for critical issues.
+5. **Honest scope** — a single-host security dashboard inspired by SOC triage
+   workflows, not a full SIEM. Continuous monitoring, correlation, and alerting are
+   listed as future work.
+
+---
 
 ## Features
 
-> **Note:** A whiptail/dialog-based GUI front end is under development and is
-> present in the code but not yet wired into the default entry point. The default
-> run uses the terminal dashboard.
-
 - **Health**: disk, memory, CPU load, network reachability, key services, uptime
 - **Drivers**: PCI devices without a driver, kernel module load failures, missing firmware
-- **Intrusion signs**: failed logins, listening ports, outbound connections, logged-in
-  users, processes running from `/tmp` or `/dev/shm`, user-account/privilege checks,
-  recent login history
+- **Intrusion signs**: failed logins, listening ports, outbound connections,
+  logged-in users, processes in `/tmp` or `/dev/shm`, account/privilege audit,
+  recent login history, PATH checks
 - **Terminal dashboard** with a Pac-Man-style progress bar and color-coded findings
 - **Findings picker**: select a flagged issue to view or run its suggested fix
-  (sudo-gated, with confirmation)
 - **Plain-text fallback menu** when no whiptail/dialog is installed
 - **Logging** to `~/.threathunt.log`
+
+---
 
 ## Usage
 
@@ -32,24 +50,17 @@ threathunt --install       # copy to /usr/local/bin/threathunt
 ```
 
 Dashboard keys: `M` menu · `R` run full scan · `Q` quit.
-In menus: type a number + Enter. Textbox screens: Tab then Enter (or Esc) to close.
+In menus: type a number + Enter. Findings: `1` show fix, `2` run fix, `3` dismiss.
 
-## Requirements
-
-- bash, coreutils, procps, iproute2, util-linux, systemd
-- Optional (GUI): `whiptail` or `dialog` (`sudo pacman -S libnewt` / `dialog`)
-- Optional: `pciutils`, `inetutils`, `curl`, `lsof`
+---
 
 ## Where to store the script (run natively)
-
-Store the script in a directory on your `PATH` so you can invoke it as `threathunt`
-from anywhere:
 
 | Location | Scope | Notes |
 |---|---|---|
 | `/usr/local/bin/threathunt` | System-wide (all users) | Recommended. Requires sudo. |
-| `~/.local/bin/threathunt` | Current user only | No sudo needed; add `~/.local/bin` to `PATH` if missing. |
-| `/opt/threathunt/threathunt.sh` | Custom location | Run via full path or symlink into a PATH dir. |
+| `~/.local/bin/threathunt` | Current user only | No sudo needed. |
+| `/opt/threathunt/threathunt.sh` | Custom location | Run via full path or symlink. |
 
 ### Install (system-wide)
 ```bash
@@ -63,7 +74,6 @@ threathunt --all          # verify it works
 mkdir -p ~/.local/bin
 cp src/threathunt.sh ~/.local/bin/threathunt
 chmod +x ~/.local/bin/threathunt
-# ensure ~/.local/bin is on PATH (add to ~/.bashrc if missing):
 export PATH="$HOME/.local/bin:$PATH"
 threathunt --all
 ```
@@ -71,42 +81,53 @@ threathunt --all
 ### Run without installing
 ```bash
 chmod +x src/threathunt.sh
-./src/threathunt.sh            # terminal dashboard
-./threathunt.sh --all      # non-interactive full scan
+./src/threathunt.sh
 ```
 
-## Threat simulation (testing only)
+---
 
-`threathunt_test_env.sh` creates simulated threats (UID-0 clone, /tmp process,
-uncommon port, empty-password account) and `--cleanup` removes them.
-**Use only in a VM/container.**
+## Requirements
+
+- bash, coreutils, procps, iproute2, util-linux, systemd
+- Optional (GUI): `whiptail` or `dialog`
+- Optional: `pciutils`, `inetutils`, `curl`, `lsof`
+
+---
 
 ## Repository layout
 
 ```
-src/threathunt.sh                  # main script (terminal dashboard + checks)
-scripts/threathunt_test_env.sh     # basic threat simulator (UID-0, /tmp, port, empty pw)
-scripts/threathunt_test_env_full.sh # extended threat sim (failed logins, cron, SSH backdoor, ...)
-scripts/threathunt_demo.sh         # one-command showcase runner
-scripts/threathunt_sandbox_setup.sh # creates an isolated Debian container (systemd-nspawn)
-config/threathunt-sandbox.nspawn   # container config for /etc/systemd/nspawn/
-README.md
+ThreatHunter/
+├── README.md
+├── ROLES.md
+├── src/
+│   └── threathunt.sh
+├── scripts/
+│   ├── threathunt_test_env.sh
+│   ├── threathunt_test_env_full.sh
+│   ├── threathunt_demo.sh
+│   └── threathunt_sandbox_setup.sh
+├── config/
+│   └── threathunt-sandbox.nspawn
+└── docs/
+    └── (viva prep, per-member docs)
 ```
 
-## Demo / Sandbox
+---
 
-A one-command showcase script is included:
+## Demo / Sandbox
 
 ```bash
 sudo ./scripts/threathunt_demo.sh              # full automated demo
 sudo ./scripts/threathunt_demo.sh --interactive # boot container for manual demo
-sudo ./scripts/threathunt_demo.sh --sync        # sync latest threathunt.sh into container
+sudo ./scripts/threathunt_demo.sh --sync        # sync latest script into container
 ```
 
 `threathunt_sandbox_setup.sh` creates an isolated Debian container (systemd-nspawn).
-`threathunt_test_env.sh` / `threathunt_test_env_full.sh` simulate threats for testing
-(UID-0 clone, /tmp process, uncommon port, failed logins, etc.) and `--cleanup`
-removes them. **Use only in a VM or container.**
+`threathunt_test_env.sh` / `threathunt_test_env_full.sh` simulate threats and
+`--cleanup` removes them. **Use only in a VM or container.**
+
+---
 
 ## License
 
