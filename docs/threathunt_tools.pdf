@@ -1,0 +1,171 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>
+endobj
+6 0 obj
+<< /Length 3040 >>
+stream
+BT
+/F1 10 Tf
+1 0 0 1 50 742 Tm
+(Tools and Functions Used in threathunt.sh) Tj
+1 0 0 1 50 728 Tm
+(========================================) Tj
+1 0 0 1 50 714 Tm
+() Tj
+1 0 0 1 50 700 Tm
+(CORE UTILITIES) Tj
+1 0 0 1 50 686 Tm
+(bash    - Script interpreter; runs all logic) Tj
+1 0 0 1 50 672 Tm
+(awk     - Parses command output \(df, free, ss, /proc/loadavg, /etc/passwd\)) Tj
+1 0 0 1 50 658 Tm
+(grep    - Filters lines \(dmesg errors, auth logs, patterns\)) Tj
+1 0 0 1 50 644 Tm
+(sort    - Sorts/deduplicates output \(disk usage, ports, IPs\)) Tj
+1 0 0 1 50 630 Tm
+(mktemp  - Creates temporary working directory) Tj
+1 0 0 1 50 616 Tm
+(readlink - Resolves /proc/PID/exe to real executable path) Tj
+1 0 0 1 50 602 Tm
+(df      - Disk usage per mount point) Tj
+1 0 0 1 50 588 Tm
+(cat     - Reads files \(logs, /etc/shadow\)) Tj
+1 0 0 1 50 574 Tm
+(find    - Searches hidden dirs under /home) Tj
+1 0 0 1 50 560 Tm
+() Tj
+1 0 0 1 50 546 Tm
+(HEALTH MODULE) Tj
+1 0 0 1 50 532 Tm
+(free      - Reads total/used memory \(MB\)) Tj
+1 0 0 1 50 518 Tm
+(nproc     - Counts CPU cores) Tj
+1 0 0 1 50 504 Tm
+(uptime    - Shows system uptime) Tj
+1 0 0 1 50 490 Tm
+(ping      - Tests network reachability \(8.8.8.8\)) Tj
+1 0 0 1 50 476 Tm
+(curl      - Fallback network check via HTTPS) Tj
+1 0 0 1 50 462 Tm
+(systemctl - Checks service status \(sshd, cron\)) Tj
+1 0 0 1 50 448 Tm
+(journalctl - Reads systemd journal \(auth logs, services\)) Tj
+1 0 0 1 50 434 Tm
+() Tj
+1 0 0 1 50 420 Tm
+(DRIVER MODULE) Tj
+1 0 0 1 50 406 Tm
+(lspci     - Lists PCI devices and bound drivers) Tj
+1 0 0 1 50 392 Tm
+(dmesg     - Kernel ring buffer \(module errors, firmware failures\)) Tj
+1 0 0 1 50 378 Tm
+(modprobe  - Suggested fix for reloading modules) Tj
+1 0 0 1 50 364 Tm
+() Tj
+1 0 0 1 50 350 Tm
+(INTRUSION MODULE) Tj
+1 0 0 1 50 336 Tm
+(ss        - Lists listening ports and established connections) Tj
+1 0 0 1 50 322 Tm
+(netstat   - Fallback for ss) Tj
+1 0 0 1 50 308 Tm
+(who       - Shows currently logged-in users) Tj
+1 0 0 1 50 294 Tm
+(ps        - Lists all PIDs for process inspection) Tj
+1 0 0 1 50 280 Tm
+(last      - Shows recent login records) Tj
+1 0 0 1 50 266 Tm
+(lastlog   - Fallback for login history) Tj
+1 0 0 1 50 252 Tm
+(journalctl - Reads auth logs for failed logins) Tj
+1 0 0 1 50 238 Tm
+() Tj
+1 0 0 1 50 224 Tm
+(TERMINAL UI) Tj
+1 0 0 1 50 210 Tm
+(whiptail  - TUI dialogs \(menus, gauge, textbox, msgbox\)) Tj
+1 0 0 1 50 196 Tm
+(dialog    - Alternative TUI backend \(auto-detected\)) Tj
+1 0 0 1 50 182 Tm
+() Tj
+1 0 0 1 50 168 Tm
+(FIX COMMANDS \(suggested / run-on-demand\)) Tj
+1 0 0 1 50 154 Tm
+(du        - Finds large directories for disk cleanup) Tj
+1 0 0 1 50 140 Tm
+(iptables  - Blocks IPs with repeated failed logins) Tj
+1 0 0 1 50 126 Tm
+(lsof      - Identifies process using a port) Tj
+1 0 0 1 50 112 Tm
+(ufw       - Firewall rule to deny a port) Tj
+1 0 0 1 50 98 Tm
+(userdel   - Removes suspicious UID-0 accounts) Tj
+1 0 0 1 50 84 Tm
+(passwd    - Locks accounts with empty passwords) Tj
+1 0 0 1 50 70 Tm
+(pkill/kill - Terminates suspicious processes) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Length 829 >>
+stream
+BT
+/F1 10 Tf
+1 0 0 1 50 742 Tm
+(less/cat  - Views the log file) Tj
+1 0 0 1 50 728 Tm
+() Tj
+1 0 0 1 50 714 Tm
+(SANDBOX / TEST ENVIRONMENT ONLY) Tj
+1 0 0 1 50 700 Tm
+(nc        - Creates a rogue listening port \(4444\) for testing) Tj
+1 0 0 1 50 686 Tm
+(python3   - Alternative rogue listener \(socket bind\)) Tj
+1 0 0 1 50 672 Tm
+(debootstrap - Creates a Debian container for the sandbox) Tj
+1 0 0 1 50 658 Tm
+(systemd-nspawn - Boots/runs the isolated container) Tj
+1 0 0 1 50 644 Tm
+(machinectl - Manages \(terminate/poweroff\) containers) Tj
+1 0 0 1 50 630 Tm
+() Tj
+1 0 0 1 50 616 Tm
+(INSTALL / PACKAGING) Tj
+1 0 0 1 50 602 Tm
+(cp        - Copies script to /usr/local/bin) Tj
+1 0 0 1 50 588 Tm
+(chmod     - Makes the script executable) Tj
+1 0 0 1 50 574 Tm
+(sudo      - Elevates privileges for root-only checks and fixes) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000373 00000 n 
+0000003464 00000 n 
+0000004343 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+4413
+%%EOF
