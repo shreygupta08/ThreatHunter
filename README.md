@@ -20,8 +20,7 @@ checks — with guided, confirmation-gated fixes.**
    known background apps, and severity tagging (info/warn/crit) with an ALERT
    banner for critical issues.
 5. **Honest scope** — a single-host security dashboard inspired by SOC triage
-   workflows, not a full SIEM. Continuous monitoring, correlation, and alerting are
-   listed as future work.
+   workflows, not a full SIEM.
 
 ---
 
@@ -99,33 +98,10 @@ chmod +x src/threathunt.sh
 ```
 ThreatHunter/
 ├── README.md
-├── ROLES.md
 ├── src/
 │   └── threathunt.sh
-├── scripts/
-│   ├── threathunt_test_env.sh
-│   ├── threathunt_test_env_full.sh
-│   ├── threathunt_demo.sh
-│   └── threathunt_sandbox_setup.sh
-├── config/
-│   └── threathunt-sandbox.nspawn
-└── docs/
-    └── (viva prep, per-member docs)
+└── (optional: scripts/, config/, docs/)
 ```
-
----
-
-## Demo / Sandbox
-
-```bash
-sudo ./scripts/threathunt_demo.sh              # full automated demo
-sudo ./scripts/threathunt_demo.sh --interactive # boot container for manual demo
-sudo ./scripts/threathunt_demo.sh --sync        # sync latest script into container
-```
-
-`threathunt_sandbox_setup.sh` creates an isolated Debian container (systemd-nspawn).
-`threathunt_test_env.sh` / `threathunt_test_env_full.sh` simulate threats and
-`--cleanup` removes them. **Use only in a VM or container.**
 
 ---
 
